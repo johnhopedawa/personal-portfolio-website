@@ -10,11 +10,9 @@
 image:
   repository: johnhopedawa/personal-portfolio-website
   # CI writes the new tag here after every build (main-<commit sha>).
-  tag: latest
+  tag: main-57c2774
   pullPolicy: IfNotPresent
-
 replicas: 1
-
 resources:
   requests:
     cpu: "10m"
@@ -22,7 +20,6 @@ resources:
   limits:
     cpu: "100m"
     memory: "64Mi"
-
 ingress:
   className: traefik
   # The first host is the main address. Every other host gets a 301 redirect to it.
