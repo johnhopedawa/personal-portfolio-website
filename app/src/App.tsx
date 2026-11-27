@@ -96,7 +96,8 @@ export function App() {
   }, []);
 
   if (staticMode || error) return <Fallback />;
-  if (!images || !scroll) return <div className="loading">John Hope Dawa</div>;
+  // blank while loading; the name is for screen readers only
+  if (!images || !scroll) return <div className="loading" role="status"><span className="sr-only">Loading John Hope Dawa's portfolio</span></div>;
   return (
     <>
       <Stage images={images} scroll={scroll} pointScale={env.quality.pointScale} dprCap={env.quality.dprCap} reducedMotion={env.reducedMotion} pointer={pointer} />

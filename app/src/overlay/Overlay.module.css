@@ -1,6 +1,7 @@
 /* Readable HTML layer over the canvas. Sizes use vw/vh so the layout scales with the frame. */
 
-.overlay { position: fixed; inset: 0; pointer-events: none; color: var(--dot); z-index: 1; }
+.overlay { position: fixed; inset: 0; pointer-events: none; color: var(--dot); z-index: 1; opacity: 0; visibility: hidden; }
+.overlay.ready { opacity: 1; visibility: visible; transition: opacity .6s ease; }
 .overlay button { font: inherit; }
 
 /* ---- top bar (secondary navigation) */

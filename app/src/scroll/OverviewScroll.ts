@@ -52,6 +52,8 @@ export class OverviewScroll {
   }
 
   attach() {
+    // the browser must not restore the old scroll position on refresh; the page decides where to start
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     const spacer = document.createElement('div');
     spacer.setAttribute('aria-hidden', 'true');
     spacer.style.cssText = 'position:relative;width:1px;pointer-events:none;';
@@ -66,10 +68,15 @@ export class OverviewScroll {
     addEventListener('touchend', this.onTouchEnd, { passive: true });
     addEventListener('pointerdown', this.hold);
     addEventListener('pointerup', this.release);
-    // a shared link (#creations) opens on that section
-    const at = location.hash ? this.stopForHash(location.hash.slice(1)) : -1;
+    // A shared link (#creations) opens on that section. A refresh always starts from the beginning:
+    // the address bar follows the section while scrolling, so without this a refresh would reopen
+    // wherever the visitor last was.
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const reload = nav?.type === 'reload';
+    if (reload && location.hash) history.replaceState(null, '', location.pathname + location.search);
+    const at = !reload && location.hash ? this.stopForHash(location.hash.slice(1)) : -1;
     if (at > 0) this.goTo(at, true);
-    else this.P = clamp(Math.round(scrollY / this.stopPx), 0, LAST_STOP);
+    else this.P = 0;
     this.writeY();
   }
 

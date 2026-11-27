@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react';
-import { getDiscrete, subscribeDiscrete, type Target } from '../state/frame';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { getDiscrete, onFrame, subscribeDiscrete, type Target } from '../state/frame';
 import { ContactPanel } from './ContactPanel';
 import { DetailCard } from './DetailCard';
 import { Ending } from './Ending';
@@ -14,8 +14,18 @@ export type Actions = { goTo: (stop: number) => void; open: (t: Target) => void;
 // positions and fades follow the per-frame view (direct DOM writes, no re-render per frame).
 export function Overlay({ actions }: { actions: Actions }) {
   const d = useSyncExternalStore(subscribeDiscrete, getDiscrete);
+  const root = useRef<HTMLDivElement>(null);
+  // Stay hidden until the scene draws its first frame, so no text shows over a blank screen
+  // while WebGL starts up. From then on the frame loop drives every fade.
+  useEffect(() => {
+    const off = onFrame(() => {
+      root.current?.classList.add(css.ready);
+      off();
+    });
+    return off;
+  }, []);
   return (
-    <div className={css.overlay}>
+    <div ref={root} className={css.overlay}>
       <OverviewLayer actions={actions} />
       <Ending goTo={actions.goTo} />
       <ProgressRail stop={d.stop} goTo={actions.goTo} />
