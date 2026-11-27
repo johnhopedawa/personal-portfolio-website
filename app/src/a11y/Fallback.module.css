@@ -1,0 +1,10 @@
+.page { max-width: 46rem; margin: 0 auto; padding: 48px max(16px, env(safe-area-inset-left, 0px)) 80px; display: grid; gap: 40px; align-content: start; line-height: 1.6; }
+.page h1 { font-family: var(--display); font-weight: 300; letter-spacing: .3em; text-transform: uppercase; font-size: 28px; margin: 0; }
+.page h2 { font-family: var(--display); font-weight: 300; letter-spacing: .25em; text-transform: uppercase; font-size: 15px; color: var(--muted); margin: 0 0 12px; }
+.page h3 { font-weight: 400; font-size: 18px; margin: 12px 0 2px; }
+.page h3 small { color: var(--muted); font-size: 13px; margin-left: 8px; }
+.page p { margin: 0; color: rgba(233, 237, 245, .75); }
+.page ol { padding-left: 18px; margin: 0; display: grid; gap: 4px; }
+.page dl > div { display: grid; grid-template-columns: 90px 1fr; gap: 12px; }
+.page dt { color: var(--muted); }
+.page dd { margin: 0; }

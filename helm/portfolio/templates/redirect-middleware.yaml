@@ -1,0 +1,13 @@
+{{- $main := first .Values.ingress.hosts }}
+# Traefik middleware: send every host except the main one to the main host with a 301.
+# Google treats a 301 as "moved permanently" and indexes only the main address.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-to-main-host
+  namespace: {{ .Release.Namespace }}
+spec:
+  redirectRegex:
+    regex: '^https?://(?:{{ without .Values.ingress.hosts $main | join "|" | replace "." "\\." }})(?::\d+)?/(.*)'
+    replacement: 'https://{{ $main }}/${1}'
+    permanent: true

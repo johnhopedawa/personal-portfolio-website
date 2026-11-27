@@ -1,0 +1,35 @@
+# Deploy with:
+#   helm install portfolio ./helm/portfolio -n portfolio --create-namespace
+#
+# Prerequisite: copy the Cloudflare origin TLS secret into the namespace once:
+#   kubectl get secret cloudflare-origin-cert -n overengineered -o yaml \
+#     | sed 's/namespace: overengineered/namespace: portfolio/' \
+#     | grep -vE '^\s+(resourceVersion|uid|creationTimestamp):' \
+#     | kubectl apply -f -
+
+image:
+  repository: johnhopedawa/personal-portfolio-website
+  # CI writes the new tag here after every build (main-<commit sha>).
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+resources:
+  requests:
+    cpu: "10m"
+    memory: "16Mi"
+  limits:
+    cpu: "100m"
+    memory: "64Mi"
+
+ingress:
+  className: traefik
+  # The first host is the main address. Every other host gets a 301 redirect to it.
+  hosts:
+    - johnhopedawa.com
+    - www.johnhopedawa.com
+  tlsSecret: cloudflare-origin-cert
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"

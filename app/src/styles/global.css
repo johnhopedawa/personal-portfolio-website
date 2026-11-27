@@ -1,0 +1,19 @@
+:root {
+  --bg: #05060a;
+  --dot: #e9edf5;
+  --glow: #8fb4ff;
+  --muted: #7d8494;
+  --warm: #e8c37a;
+  --display: 'Jost', 'Futura', 'Century Gothic', sans-serif;
+  --body: 'Geist', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+/* the page really scrolls (a tall spacer, see scroll/OverviewScroll); everything visible is position: fixed */
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--dot); font-family: var(--body); overscroll-behavior: none; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.loading { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--display); font-weight: 300; font-size: 14px; letter-spacing: .4em; text-transform: uppercase; color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.env
+
+# Local design workspace. Never published.
+PROJECT_STATE.md
+proposals/
+sketches/
+backups/
+app/FEEDBACK-*.md

@@ -1,0 +1,139 @@
+/* Readable HTML layer over the canvas. Sizes use vw/vh so the layout scales with the frame. */
+
+.overlay { position: fixed; inset: 0; pointer-events: none; color: var(--dot); z-index: 1; }
+.overlay button { font: inherit; }
+
+/* ---- top bar (secondary navigation) */
+.bar { position: absolute; top: 0; left: 0; right: 0; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px)); pointer-events: none; }
+.bar button { pointer-events: auto; background: none; border: 0; color: var(--muted); font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; padding: 8px 8px; cursor: pointer; white-space: nowrap; }
+.bar button:hover, .bar button:focus-visible { color: var(--dot); outline: none; }
+.bar button:focus-visible { box-shadow: 0 0 0 1px var(--glow); }
+.bar .mark { padding: 4px 6px 4px 0; opacity: .42; transition: opacity 1.4s ease .5s; }
+.bar .mark:hover, .bar .mark:focus-visible { opacity: .9; transition-delay: 0s; transition-duration: .3s; }
+.bar .markHidden { opacity: 0; pointer-events: none; transition: opacity .4s ease; }
+@media (prefers-reduced-motion: reduce) { .bar .mark, .bar .markHidden { transition: none; } }
+/* phones: the one-line name shrinks so the section menu and Contact still fit; tiny screens drop it */
+@media (max-aspect-ratio: 4/5), (max-width: 700px) { .bar .mark { --mark-w: 72px; padding-right: 0; } }
+@media (max-width: 359px) { .bar .mark { display: none; } }
+.bar nav, .bar > div { display: flex; align-items: center; gap: 2px; }
+.bar .on { color: var(--dot); box-shadow: inset 0 -1px 0 var(--glow); }
+.bar .contactBtn { color: var(--dot); border: 1px solid rgba(233, 237, 245, .25); margin-left: 10px; padding: 7px 11px; }
+.menuBtn { display: none; }
+.menu { display: none; }
+
+/* ---- progress rail */
+.rail { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); top: 50%; height: 40vh; transform: translateY(-50%); width: 14px; }
+.rail::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 1px dotted rgba(233, 237, 245, .3); }
+.rail button { position: absolute; left: 0; width: 14px; height: 14px; margin-top: -7px; padding: 0; background: none; border: 0; cursor: pointer; pointer-events: auto; }
+.rail button::after { content: ''; position: absolute; left: 4px; top: 4px; width: 5px; height: 5px; border-radius: 50%; background: rgba(233, 237, 245, .45); }
+.rail button:hover::after, .rail button:focus-visible::after { background: var(--dot); }
+.rail button.sphereTick::after { left: 2px; top: 2px; width: 9px; height: 9px; background: none; border: 1px dotted rgba(233, 237, 245, .7); }
+.glint { position: absolute; left: 3px; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px rgba(143, 180, 255, .55); }
+
+/* ---- intro */
+.intro { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); width: min(40rem, calc(100vw - 40px)); text-align: center; }
+.intro p { margin: 0; font-family: var(--mono); font-size: clamp(11px, 1vw, 13px); letter-spacing: .16em; text-transform: uppercase; color: rgba(233, 237, 245, .78); line-height: 1.8; }
+/* each subtitle letter moves on its own as the intro breaks up (OverviewLayer placeLine) */
+.intro .ch { display: inline-block; will-change: transform, opacity; }
+.hint { position: absolute; left: 50%; bottom: max(28px, calc(env(safe-area-inset-bottom, 0px) + 16px)); transform: translateX(-50%); margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .22em; text-transform: uppercase; opacity: .7; white-space: nowrap; }
+.hint::after { content: ''; display: block; width: 1px; height: 26px; margin: 10px auto 0; background: linear-gradient(var(--dot), transparent); animation: drip 1.8s ease-in-out infinite; }
+@keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+@media (prefers-reduced-motion: reduce) { .hint::after { animation: none; } }
+
+/* ---- section text */
+.text { position: absolute; left: 6vw; top: 50%; width: min(31vw, 30rem); transform: translateY(-50%); visibility: hidden; }
+.text .eyebrow { margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.text h2 { font-family: var(--display); font-weight: 300; font-size: clamp(26px, 3vw, 46px); line-height: 1.1; margin: .35em 0 .4em; text-wrap: balance; }
+.text p { margin: 0; font-size: clamp(14px, 1.1vw, 17px); line-height: 1.55; color: rgba(233, 237, 245, .74); }
+.techList { margin: 26px 0 0; display: grid; gap: 15px; font-size: 13px; line-height: 1.45; }
+.techList div { border-left: 1px solid rgba(233, 237, 245, .2); padding-left: 14px; }
+.techList dt { display: flex; align-items: baseline; gap: 10px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--dot); margin-bottom: 3px; }
+.techList dt span { font-size: 9.5px; letter-spacing: .1em; color: var(--muted); }
+.techList dd { margin: 0; color: rgba(233, 237, 245, .72); }
+.techList small { font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; color: var(--muted); margin-left: 3px; }
+.techMore { display: none; }
+
+/* ---- labels pinned to 3D objects */
+.labels { position: absolute; inset: 0; }
+.label { position: absolute; background: none; border: 0; padding: 0; color: var(--dot); text-align: center; transform: translate(-50%, 0); white-space: nowrap; line-height: 1.35; }
+.label[data-click] { pointer-events: auto; cursor: pointer; }
+.label b { display: block; font-weight: 400; font-size: 13px; }
+.label small { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--muted); }
+.label i { font-style: normal; font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border: 1px solid rgba(233, 237, 245, .22); padding: 1px 5px; margin-left: 6px; }
+.label.hot b, .label:hover b, .label:focus-visible b { text-shadow: 0 0 .8em var(--glow); }
+.label:focus-visible { outline: 1px solid var(--glow); outline-offset: 3px; }
+.tech { transform: translate(-50%, 0); pointer-events: none; background: rgba(5, 6, 10, .88); padding: 4px 9px 5px; border: 1px solid rgba(233, 237, 245, .14); }
+.tech b { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; }
+/* a skill area's name, pinned at the top-left of its logo cluster */
+.techArea { transform: none; text-align: left; pointer-events: none; transition: opacity .25s; }
+.techArea b { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: rgba(233, 237, 245, .9); }
+.techArea b::before { content: ''; width: 18px; height: 1px; background: currentColor; opacity: .6; }
+.techArea.hot b { color: var(--dot); text-shadow: none; }
+.year { transform: translate(0, -50%); text-align: left; }
+.year b { font-size: 13px; }
+/* sport names sit beside or above their star, clear of the branches */
+.sport { transform: translate(-50%, calc(-100% - 7px)); }
+.sportL { transform: translate(calc(-100% - 9px), -50%); text-align: right; }
+.sportR { transform: translate(9px, -50%); text-align: left; }
+.sport b, .sportL b, .sportR b { font-size: 12.5px; }
+.band { transform: translate(-100%, -50%); text-align: right; }
+.band b { font-family: var(--mono); font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--glow); }
+.band small { font-size: 9.5px; }
+.edu { transform: translate(-50%, 0); white-space: normal; width: min(22vw, 300px); text-align: left; border-top: 1px solid rgba(233, 237, 245, .22); padding-top: 10px; }
+.edu i { margin: 0 0 6px; display: inline-block; }
+.edu b { font-size: 15px; margin-bottom: 4px; }
+.edu small { font-family: var(--body); font-size: 13px; letter-spacing: 0; line-height: 1.5; color: rgba(233, 237, 245, .7); }
+.sphere { font-family: var(--display); text-transform: uppercase; letter-spacing: .28em; font-size: clamp(10px, 1.05vw, 16px); }
+.sphere b { font-size: inherit; font-weight: 300; }
+.sphere small { font-size: .8em; letter-spacing: .2em; opacity: .7; margin-top: .4em; }
+
+/* ---- detail card */
+.card { position: absolute; right: max(56px, 4vw); bottom: 9vh; width: min(24rem, calc(100vw - 32px)); background: rgba(5, 6, 10, .94); border: 1px solid rgba(233, 237, 245, .18); box-shadow: 0 0 60px rgba(143, 180, 255, .1); padding: 22px 24px 20px; pointer-events: auto; display: grid; gap: 8px; }
+.card .eyebrow { margin: 0; font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.card h3 { margin: 0; font-family: var(--display); font-weight: 300; font-size: 24px; line-height: 1.2; }
+.card p { margin: 0; font-size: 14px; line-height: 1.55; color: rgba(233, 237, 245, .78); }
+.card .meta { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--muted); }
+.card a { color: var(--dot); font-size: 13px; text-underline-offset: 3px; }
+.card .close { position: absolute; top: 10px; right: 10px; background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; padding: 6px 8px; cursor: pointer; }
+.card .close:hover, .card .close:focus-visible { color: var(--dot); outline: 1px solid var(--glow); }
+
+/* ---- contact */
+.contactBackdrop { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 6, 10, .55); pointer-events: auto; padding-inline: 16px; z-index: 2; }
+.contact { width: min(30rem, 100%); background: rgba(5, 6, 10, .94); border: 1px solid rgba(233, 237, 245, .18); box-shadow: 0 0 60px rgba(143, 180, 255, .12); padding: 28px 30px; display: grid; gap: 18px; }
+.contact h2 { margin: 0; font-family: var(--display); font-weight: 300; letter-spacing: .3em; text-transform: uppercase; font-size: 16px; }
+.contact dl { margin: 0; display: grid; gap: 10px; }
+.contact dl > div { display: grid; grid-template-columns: 84px 1fr; gap: 16px; min-width: 0; }
+.contact dt { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.contact dd { margin: 0; overflow-wrap: anywhere; }
+.contact a { color: var(--dot); text-underline-offset: 3px; }
+.contact button { justify-self: start; font-family: var(--mono) !important; font-size: 11px !important; letter-spacing: .14em; text-transform: uppercase; color: var(--dot); background: none; border: 1px solid rgba(233, 237, 245, .25); padding: 7px 11px; cursor: pointer; }
+.contact button:focus-visible, .contact a:focus-visible { outline: 1px solid var(--glow); outline-offset: 2px; }
+
+/* ---- phones and portrait screens: text on top, visuals below */
+@media (max-aspect-ratio: 4/5), (max-width: 700px) {
+  .bar nav { display: none; }
+  .menuBtn { display: inline-block; color: var(--dot) !important; }
+  .menu { display: grid; position: absolute; top: 52px; right: 12px; background: rgba(5, 6, 10, .96); border: 1px solid rgba(233, 237, 245, .18); padding: 6px; pointer-events: auto; }
+  .menu button { text-align: left; color: var(--dot); }
+  .bar .contactBtn { margin-left: 4px; }
+  .rail { right: 6px; height: 30vh; }
+  .text { left: 20px; right: 28px; width: auto; top: 13vh; transform: none; }
+  .text h2 { font-size: clamp(24px, 7vw, 34px); }
+  .techList { display: none; }
+  .techMore p b { display: block; font-weight: 400; font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dot); margin-bottom: 1px; }
+  .techArea b { font-size: 8.5px; letter-spacing: .08em; }
+  .techArea b::before { display: none; }
+  .techMore { display: block; margin-top: 10px; font-size: 12px; color: rgba(233, 237, 245, .8); pointer-events: auto; }
+  .techMore summary { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+  .techMore p { font-size: 12px; margin-top: 6px; }
+  .label b { font-size: 11.5px; }
+  .label small { font-size: 9px; }
+  .band { display: none; }
+  .year small { white-space: normal; max-width: 52vw; }
+  .edu { width: 42vw; padding-top: 6px; }
+  .edu b { font-size: 12.5px; }
+  .edu small { font-size: 11px; }
+  .card { right: 0; left: 0; bottom: 0; width: auto; padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
+  .intro { top: 60%; }
+}
+.photo i { display: block; width: fit-content; margin: 5px auto 0; }
