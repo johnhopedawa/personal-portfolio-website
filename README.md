@@ -40,3 +40,7 @@ app/                 the site (Vite project, Dockerfile, nginx.conf)
 helm/portfolio/      Deployment, Service, Ingress, www → root redirect
 .github/workflows/   CI: build, push, update the image tag
 ```
+
+## License
+
+Copyright (c) 2026 John Hope Dawa. All rights reserved. See [LICENSE](LICENSE).
