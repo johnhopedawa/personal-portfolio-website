@@ -11,6 +11,7 @@ export type FrameView = {
   textShift: number[]; // per stop, signed distance from rest (drives the text drift)
   introLine: number; // 0..1, the line under the intro name
   introProg: number; // 0..1, progress of the intro's transition (the notches); the subtitle breaks up with it
+  introLineTop: number; // px from the top of the screen to the subtitle's line box (set on resize: under the name)
   labels: ScreenLabel[];
   hover: Target | null; // what a click would open
   centerHot: boolean; // unused since the galaxy ending was replaced (2026-11-24); always false
@@ -27,6 +28,7 @@ export const frame: FrameView = {
   textShift: [0, 0, 0, 0, 0, 0, 0],
   introLine: 0,
   introProg: 0,
+  introLineTop: -1,
   labels: [],
   hover: null,
   centerHot: false,

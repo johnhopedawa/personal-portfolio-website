@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { HUB_LAYOUT } from '../config/layout';
+import { INTRO_START } from '../config/overview';
 import type { Images } from '../content/assets';
 import { buildOverview } from '../overview/buildOverview';
 import { OverviewDirector, type Pointer } from '../overview/OverviewDirector';
@@ -27,7 +28,8 @@ function World(props: Omit<Props, 'dprCap'>) {
     return { overview, director: new OverviewDirector(overview, props.reducedMotion) };
   }, [props.images, props.pointScale, props.reducedMotion]);
   const time = useRef(0);
-  const start = useRef(-1);
+  // the fly-in clock (config INTRO_START): −1 until frames run smoothly, then capped steps
+  const intro = useRef({ t: -1, smooth: 0, since: -1 });
 
   useEffect(() => {
     const scene = built.overview.scene;
@@ -56,6 +58,21 @@ function World(props: Omit<Props, 'dprCap'>) {
     rt.dispose();
     for (const [o, v, c] of saved) { o.visible = v; o.frustumCulled = c; }
   }, [built, gl]);
+  // Images load in the background (content/assets startImages). Upload each one to the GPU as soon as it
+  // arrives, so its section doesn't do that work the first time it comes into view.
+  useEffect(() => {
+    const offs: (() => void)[] = [];
+    built.overview.scene.traverse((o) => {
+      const t = ((o as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms?.uMap?.value as THREE.Texture | undefined;
+      const img = t?.image as HTMLImageElement | undefined;
+      if (!t || !(img instanceof HTMLImageElement)) return;
+      const upload = () => { t.needsUpdate = true; gl.initTexture(t); };
+      if (img.complete && img.naturalWidth) return upload();
+      img.addEventListener('load', upload, { once: true });
+      offs.push(() => img.removeEventListener('load', upload));
+    });
+    return () => offs.forEach((f) => f());
+  }, [built, gl]);
   useEffect(() => () => {
     built.overview.gravity.dispose();
     built.overview.scene.traverse((o) => {
@@ -75,10 +92,15 @@ function World(props: Omit<Props, 'dprCap'>) {
 
   useFrame((state, dt) => {
     const step = Math.min(dt, 0.1);
-    if (start.current < 0) start.current = state.clock.elapsedTime;
     if (!props.reducedMotion) time.current += step;
+    const it = intro.current, now = state.clock.elapsedTime;
+    if (it.since < 0) it.since = now;
+    if (it.t < 0) {
+      it.smooth = dt < INTRO_START.smoothDt ? it.smooth + 1 : 0;
+      if (it.smooth >= INTRO_START.smoothFrames || now - it.since > INTRO_START.timeout) it.t = 0;
+    } else it.t += Math.min(dt, INTRO_START.maxStep);
     const P = props.scroll.tick(performance.now());
-    built.director.update(P, time.current, props.reducedMotion ? 0 : step, state.clock.elapsedTime - start.current, props.pointer.current, !props.reducedMotion);
+    built.director.update(P, time.current, props.reducedMotion ? 0 : step, it.t, props.pointer.current, !props.reducedMotion);
     gl.setClearColor(PALETTE.bg, 1);
     gl.render(built.overview.scene, built.overview.camera);
     setDiscrete({ stop: Math.round(frame.e), portrait: frame.portrait });

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TECH_FIELD } from '../config/overview';
 import { TECH_GROUPS, type TechGroup, type TechItem } from '../content/areas';
 import { logoMesh } from '../particles/sample';
+import { LOGO_COLORS } from '../content/assets';
 import { PALETTE } from '../styles/palette';
 
 // 01 Tech Stack: each skill area (TECH_GROUPS) floats as its own loose cluster, with the area's name
@@ -33,7 +34,7 @@ export function buildTechField(items: TechItem[]): TechField {
   const group = new THREE.Group();
   const C = TECH_FIELD;
   const logos: TechLogo[] = items.map((item) => {
-    const mesh = logoMesh(item.slug, 1, PALETTE.icon);
+    const mesh = logoMesh(item.slug, 1, LOGO_COLORS[item.slug] ?? PALETTE.icon);
     group.add(mesh);
     return { item, mesh, home: new THREE.Vector3(), phase: [hash(item.slug, 7) * 6.28, hash(item.slug, 8) * 6.28, hash(item.slug, 9) * 6.28], clock: 0, hover: 0, dim: 0 };
   });

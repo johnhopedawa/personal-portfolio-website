@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Fallback } from './a11y/Fallback';
 import { STOP_IDS } from './config/overview';
-import { loadImages, type Images } from './content/assets';
+import { startImages } from './content/assets';
 import type { Pointer } from './overview/OverviewDirector';
 import { Overlay, type Actions } from './overlay/Overlay';
 import { detectEnvironment, supportsWebGL } from './perf/quality';
@@ -12,8 +12,8 @@ import { frame, getDiscrete, setDiscrete, subscribeDiscrete } from './state/fram
 export function App() {
   const env = useMemo(detectEnvironment, []);
   const staticMode = useMemo(() => !supportsWebGL() || new URLSearchParams(location.search).has('static'), []);
-  const [images, setImages] = useState<Images | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // images load in the background: only later sections use them, so the intro starts right away
+  const images = useMemo(() => (staticMode ? null : startImages()), [staticMode]);
   const scroll = useMemo(() => (staticMode ? null : new OverviewScroll({ reducedMotion: env.reducedMotion })), [env, staticMode]);
   const pointer = useRef<Pointer>({ x: 0, y: 0, on: false });
 
@@ -24,11 +24,6 @@ export function App() {
     openContact: () => setDiscrete({ contactOpen: true }),
     closeContact: () => setDiscrete({ contactOpen: false }),
   }), [scroll]);
-
-  useEffect(() => {
-    if (staticMode) return;
-    loadImages().then(setImages).catch((e: Error) => setError(e.message));
-  }, [staticMode]);
 
   useEffect(() => {
     if (!scroll || !images) return;
@@ -95,8 +90,7 @@ export function App() {
     });
   }, []);
 
-  if (staticMode || error) return <Fallback />;
-  // blank while loading; the name is for screen readers only
+  if (staticMode) return <Fallback />;
   if (!images || !scroll) return <div className="loading" role="status"><span className="sr-only">Loading John Hope Dawa's portfolio</span></div>;
   return (
     <>

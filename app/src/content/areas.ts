@@ -2,7 +2,7 @@
 // Each section is shown whole on one screen (approved 2026-11-03); the old step-by-step
 // pages are in the git tag `split-pages-backup`. Anything marked `placeholder` is waiting on John.
 
-export type ImageKey = 'climb' | 'portrait' | 'shot' | 'siteDevops' | 'siteNyao' | 'siteLsa' | 'creationsIcon' | 'educationIcon';
+export type ImageKey = 'climb' | 'portrait' | 'shot' | 'siteDevops' | 'siteNyao' | 'siteLsa' | 'sitePortfolio' | 'creationsIcon' | 'educationIcon';
 export type SectionId = 'tech' | 'creations' | 'journey' | 'education' | 'rest';
 
 export const SECTIONS: { id: SectionId; label: string; title: string; line: string }[] = [
@@ -65,7 +65,7 @@ export const TECH: TechItem[] = [
 // ---- 02 Creations
 export type SiteItem = { title: string; tag: string; body: string; stack?: string; img?: ImageKey; href?: string };
 export const SITES: SiteItem[] = [
-  { title: 'johnhopedawa.com', tag: 'Main website', body: 'The hub you are in now. Everything else hangs off it.' },
+  { title: 'johnhopedawa.com', tag: 'Main website', img: 'sitePortfolio', body: 'The hub you are in now. Everything else hangs off it.' },
   { title: 'devops.johnhopedawa.com', tag: 'DevOps portfolio', img: 'siteDevops', href: 'https://devops.johnhopedawa.com', stack: 'K3s · Helm · Argo CD · Terraform', body: 'An over-engineered site on a 3-node bare-metal K3s cluster: Helm, Argo CD, Prometheus and Grafana, Terraform on GCP.' },
   { title: 'nyaosoftware.com', tag: 'My company', img: 'siteNyao', href: 'https://nyaosoftware.com', stack: 'React · Node/Express · GitHub Actions · K3s', body: 'Websites and internal systems for small businesses. React and Node/Express, shipped through GitHub Actions and Docker Hub to K3s.' },
   { title: 'littlesparrowsacademy.com', tag: 'Client work', img: 'siteLsa', href: 'https://littlesparrowsacademy.com', stack: 'Built through Nyao Software', body: 'A website for a new Burnaby daycare, with staff and parent portals, built through Nyao Software.' },

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WARP } from '../config/motion';
-import { DRIFT, FADE, INTRO_ANIM, NAME_GRAVITY, LAST_STOP, PATH, REGION, TECH_FIELD } from '../config/overview';
+import { DRIFT, FADE, INTRO_ANIM, INTRO_LAYOUT, INTRO_PRELUDE, NAME_GRAVITY, LAST_STOP, PATH, REGION, TECH_FIELD } from '../config/overview';
 import { TECH_GROUPS } from '../content/areas';
 import { LOGOS } from '../content/assets';
 import { setOpacity, type DotMaterial, type WarpMaterial } from '../particles/dotMaterial';
@@ -8,6 +8,7 @@ import { camE, progressOf } from '../scroll/stageCurve';
 import { frame, type ScreenLabel, type Target } from '../state/frame';
 import type { Overview } from './buildOverview';
 import { ENDING_FRAME } from './ending';
+import { PRELUDE_LOOP, preludeDistance, type PreludeMaterial } from './prelude';
 import { CARD } from './sections';
 import { applyTechDim } from './techField';
 
@@ -20,7 +21,7 @@ const sstep = ([a, b]: readonly [number, number], x: number) => {
 };
 
 // Applies the scroll position to the scene every frame, in a fixed order (BRIEF 3H):
-// 1. P → camera on the path (deterministic)  2. pointer parallax (small, added last)
+// 1. P → camera on the path (deterministic)  2. camera kept centred (no pointer parallax)
 // 3. ambient motion (time)  4. screen-space view for the HTML overlay.
 export class OverviewDirector {
   private v = new THREE.Vector3();
@@ -59,8 +60,16 @@ export class OverviewDirector {
       const hh = PATH.view[k] * tan, hw = hh * a;
       if (k === 0) {
         // the name fills about 80% of the width on phones, never more than its design size
-        s.content.scale.setScalar(Math.min(1, (hw * 2 * 0.82) / 19.6));
-        s.content.position.y = this.portrait ? hh * 0.08 : hh * 0.06;
+        const sc = Math.min(1, (hw * 2 * 0.82) / 19.6);
+        s.content.scale.setScalar(sc);
+        // name + subtitle as one block, centred a little above the middle (config INTRO_LAYOUT); the
+        // subtitle (HTML) is placed a fixed share of a cap height under the name's real bottom edge
+        const L = INTRO_LAYOUT, box = this.o.nameBox, pxPerUnit = height / (2 * hh);
+        const gap = L.subtitleGap * box.cap * sc;
+        const top = box.top * sc, bottom = box.bottom * sc - gap - L.subtitlePx / pxPerUnit;
+        const y = hh * L.lift - (top + bottom) / 2;
+        s.content.position.y = y;
+        frame.introLineTop = height / 2 - (y + box.bottom * sc - gap) * pxPerUnit;
         return;
       }
       if (k === LAST_STOP) {
@@ -108,12 +117,9 @@ export class OverviewDirector {
     const travel = e - i;
     const camAt = (k: number) => PATH.z[k] + PATH.view[k];
     const camZ = e >= LAST_STOP ? camAt(LAST_STOP) : camAt(i) + (camAt(i + 1) - camAt(i)) * travel;
-    // ---- 2. pointer parallax
-    // none on the intro, so the name never slides around as one block (its stars react on their own)
-    const par = pointer.on ? clamp(e / 0.6) : 0;
-    const px = pointer.x * PATH.parallax.x * par, py = pointer.y * PATH.parallax.y * par;
-    cam.position.set(px, py, camZ);
-    cam.lookAt(this.look.set(px * 0.4, py * 0.4, camZ - 60));
+    // ---- 2. the camera stays centred on the path; the cursor never moves it
+    cam.position.set(0, 0, camZ);
+    cam.lookAt(this.look.set(0, 0, camZ - 60));
     cam.updateMatrixWorld();
     frame.P = P;
     frame.e = e;
@@ -144,18 +150,44 @@ export class OverviewDirector {
     const labels: ScreenLabel[] = [];
     let hover: Target | null = null;
 
+    // the load's opening (overview/prelude.ts): stars rush past the camera, then the name forms from
+    // INTRO_PRELUDE.nameAt on. elapsed < 0: the load clock hasn't started yet (scene/Stage.tsx).
+    // peaks at INTRO_PRELUDE.peakSpeed, then settles to the name stars' speed as they start forming;
+    // both follow the name's current size (phones shrink it). From lastSpawn on, no star is recycled, so
+    // the layer is done once even the slowest star (speed factor 0.75) has run a whole loop since then.
+    const sc = o.stops[0].content.scale.x;
+    const dist = (s: number) => preludeDistance(s, INTRO_PRELUDE.peakSpeed * sc, o.preludeSpeed * sc);
+    const pDist = dist(elapsed), stopDist = dist(Math.min(elapsed, INTRO_PRELUDE.lastSpawn));
+    o.prelude.visible = !this.reducedMotion && elapsed >= 0 && (pDist - stopDist) * 0.75 < PRELUDE_LOOP;
+    if (o.prelude.visible) {
+      const pm = o.prelude.material as PreludeMaterial;
+      pm.uniforms.uDist.value = pDist;
+      pm.uniforms.uStopDist.value = stopDist;
+      pm.uniforms.uAlpha.value = sstep([0, INTRO_PRELUDE.fadeIn], elapsed) * frame.sectionAlpha[0];
+    }
+    const nameT = elapsed < 0 ? -1 : elapsed - (this.reducedMotion ? 0 : INTRO_PRELUDE.nameAt);
+
     // intro: dots gather into the name, then burst outward as the camera flies through it
-    const assemble = this.reducedMotion ? 1 : clamp(elapsed / INTRO_ANIM.assemble);
+    const assemble = this.reducedMotion ? 1 : clamp(nameT / INTRO_ANIM.assemble);
     const gather = 1 - (1 - assemble) * (1 - assemble) * (1 - assemble);
     // ease-in, so the first wheel tick visibly loosens the name rather than throwing it fully apart
     // driven by scroll progress (not the eased camera), so the first tick already shows the name loosening
     const prog0 = P >= 1 ? 1 : progressOf(P, this.reducedMotion);
     const burst = this.reducedMotion ? 0 : Math.pow(clamp(prog0 / INTRO_ANIM.burstSpan), INTRO_ANIM.burstCurve) * INTRO_ANIM.burst;
+    // nameT < 0: the name's fly-in hasn't started, so it stays hidden. Once it starts, the name's stars fade
+    // up from 0%; the background stars fade up from the start of the load, rather than popping in.
+    const nameFade = nameT < 0 ? 0 : sstep([0, INTRO_ANIM.nameFade], nameT);
+    const starMat = o.starfield.material as DotMaterial;
+    starMat.uniforms.uAlpha.value = starMat.userData.baseAlpha * (elapsed < 0 ? 0 : sstep([0, INTRO_ANIM.starfieldFade], elapsed));
     o.name.forEach((p) => {
+      p.visible = nameT >= 0;
+      const m = p.material as DotMaterial;
+      m.uniforms.uAlpha.value = m.userData.baseAlpha * frame.sectionAlpha[0] * nameFade;
       (p.material as DotMaterial).uniforms.uExpand.value = (1 - gather) * INTRO_ANIM.scatter * 3 + burst;
       (p.material as DotMaterial).uniforms.uTwinkle.value = this.reducedMotion ? 0 : NAME_GRAVITY.twinkle;
     });
-    frame.introLine = this.reducedMotion ? 1 : clamp((elapsed - INTRO_ANIM.lineDelay) / 0.8);
+    // eased (smoothstep) so the subtitle, hint, top bar and rail arrive softly, like everything else
+    frame.introLine = this.reducedMotion ? 1 : sstep([INTRO_ANIM.lineDelay, INTRO_ANIM.lineDelay + 0.8], nameT);
     frame.introProg = prog0;
     // the cursor's gravity on the name (overview/nameGravity.ts): live once the name has assembled,
     // and let go as soon as the scroll starts taking the name apart. Paused while the intro is out of view.
@@ -208,6 +240,11 @@ export class OverviewDirector {
       const s0 = card.scale.x;
       card.scale.setScalar(s0 + ((1 + want * 0.06) - s0) * 0.15);
     });
+
+    // 02 creations: each card's frame of stars flows around it
+    if (o.stops[2].root.visible) o.creations.animate?.(time, dt, ambient);
+    // 03 journey: the spiral flows, its rings turn, its centre line sways (only while on screen)
+    if (o.stops[3].root.visible) o.sections[2].animate?.(time, dt, ambient);
 
     // 04 / 05: slow drift
     o.sections[3].drift?.forEach((obj) => (obj.rotation.y = 0.5 + amb * Math.sin(time * DRIFT.speed) * DRIFT.education));

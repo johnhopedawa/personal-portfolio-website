@@ -1,8 +1,9 @@
-"""Copy and resize reference images into public/assets and pack logo paths into src/content/logos.json.
+"""Copy and resize reference images into public/assets, record their sizes in src/content/imageSizes.json
+(the scene is built from these before the images finish loading), and pack logo paths into src/content/logos.json.
 
     python scripts/prepare_assets.py
 
-Sources: ../../Image references (John's files) and ../sketches/src/icons (Simple Icons 13.21.0 SVGs; java.svg is from Simple Icons 5.24.0, the last release that shipped the Java cup).
+Sources: ../Image references (John's files) and ../sketches/src/icons (Simple Icons 13.21.0 SVGs; java.svg is from Simple Icons 5.24.0, the last release that shipped the Java cup).
 Re-run after adding images or logos.
 """
 import json
@@ -12,7 +13,7 @@ import re
 from PIL import Image
 
 app = pathlib.Path(__file__).resolve().parent.parent
-refs = app.parent.parent / "Image references"
+refs = app.parent / "Image references"
 icons = app.parent / "sketches" / "src" / "icons"
 out = app / "public" / "assets"
 out.mkdir(parents=True, exist_ok=True)
@@ -26,7 +27,9 @@ IMAGES = {
     "site-devops.jpg": ("screenshots/devops.png", 1400),
     "site-nyao.jpg": ("screenshots/NyaoSoftware.png", 1400),
     "site-lsa.jpg": ("screenshots/Little Sparrows academy.png", 1400),
+    "site-portfolio.jpg": ("screenshots/portfolio.png", 1400),
 }
+sizes = {}
 for name, (src, size) in IMAGES.items():
     im = Image.open(refs / src)
     im.thumbnail((size, size))
@@ -34,6 +37,8 @@ for name, (src, size) in IMAGES.items():
         im.save(out / name, optimize=True)
     else:
         im.convert("RGB").save(out / name, quality=84)
+    sizes[name] = list(im.size)
+(app / "src" / "content" / "imageSizes.json").write_text(json.dumps(dict(sorted(sizes.items())), separators=(",", ":")) + "\n", encoding="utf-8")
 
 logos = {}
 for svg in sorted(icons.glob("*.svg")):

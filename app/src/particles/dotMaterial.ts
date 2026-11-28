@@ -223,3 +223,26 @@ export function setOpacity(obj: THREE.Object3D, a: number) {
     if (m && m.uniforms && m.uniforms.uAlpha) m.uniforms.uAlpha.value = (m.userData.baseAlpha ?? 1) * a;
   });
 }
+
+// Soft additive glow behind a point of interest (Journey rings): a gaussian falloff on a plane.
+const haloFragment = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uAlpha;
+  varying vec2 vUv;
+  void main() {
+    float d = length(vUv - 0.5) * 2.0;
+    gl_FragColor = vec4(uColor, uAlpha * exp(-d * d * 4.5) * smoothstep(1.0, 0.7, d));
+    #include <colorspace_fragment>
+  }`;
+export function haloMaterial(color: THREE.ColorRepresentation, alpha: number) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uAlpha: { value: alpha } },
+    vertexShader: discVertex,
+    fragmentShader: haloFragment,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  m.userData.baseAlpha = alpha;
+  return m;
+}

@@ -15,7 +15,6 @@ export const PATH = {
   // Within one stop-to-stop span (0..1), the camera rests before `travel[0]` and after `travel[1]`.
   travel: [0.18, 0.82] as [number, number],
   travelReduced: [0.47, 0.53] as [number, number], // prefers-reduced-motion: an instant cut
-  parallax: { x: 0.5, y: 0.35 },
 };
 
 // The stages of one page-to-page transition. Each list is where the camera is (0 = the page it leaves,
@@ -78,7 +77,61 @@ export const REGION = {
 // (with 6 notches: notch 1 loosens, notch 2 breaks into stars, notch 3 is fully burst)
 // lineSpan: the subtitle under the name breaks up over this share of the same progress, letter by letter,
 // so it leaves in steps with the notches (each letter has its own moment in the span; lineSoft is how long one takes)
-export const INTRO_ANIM = { assemble: 2.4, lineDelay: 1.6, scatter: 0.7, burst: 1.6, burstSpan: 0.5, burstCurve: 2.5, lineSpan: 0.4, lineSoft: 0.1 };
+// lineDelay: seconds after load before the subtitle, scroll hint, top bar and rail fade in (over 0.8 s);
+// 2.6 holds them back until the name has fully formed, for effect (John, 2026-11-27)
+// nameFade / starfieldFade: seconds for the name's stars and the background stars to fade up from 0% once the
+// fly-in clock starts, so nothing pops into view (John, 2026-11-27). Eased, so the first moments are very faint.
+export const INTRO_ANIM = { nameFade: 1.4, starfieldFade: 4, assemble: 2.4, lineDelay: 2.6, scatter: 0.7, burst: 1.6, burstSpan: 0.5, burstCurve: 2.5, lineSpan: 0.4, lineSoft: 0.1 };
+
+// Vertical spacing of the intro: the two name lines, the subtitle under them, and the block as a whole
+// (2026-11-27). Gaps are in the name's cap heights (measured from its stars), so they scale with the name on
+// every screen; the subtitle is placed from the name's real bottom edge (OverviewDirector setSize).
+export const INTRO_LAYOUT = {
+  lineGap: 0.42, // between JOHN and HOPE DAWA (was ~1.0)
+  subtitleGap: 0.4, // from the bottom of HOPE DAWA to the top of the subtitle's line box
+  subtitlePx: 23, // the subtitle's line box height (CSS: 13 px × line-height 1.8)
+  lift: 0.05, // the block's centre sits this share of the half-height above the screen centre
+};
+
+// When the fly-in clock starts (scene/Stage.tsx). The first frames after the canvas appears stall while
+// the scene warms up (~0.7 s measured, 2026-11-27); a wall clock would run on through that, so the name was
+// already mostly formed when motion became smooth. Instead the name stays hidden until `smoothFrames`
+// frames in a row each take under `smoothDt` seconds (or `timeout` seconds pass), then the clock advances by
+// at most `maxStep` seconds per frame, so a later hitch slows the fly-in instead of skipping it.
+export const INTRO_START = { smoothFrames: 3, smoothDt: 0.05, timeout: 2, maxStep: 1 / 30 };
+
+// The load's opening (overview/prelude.ts), before the name forms, like a loading screen: a jump to hyperspace
+// (John, 2026-11-27), in three phases:
+//   1. gentle (0 → driftEnd): stars speed up gently, exponentially (startSpeed → fadeEndSpeed, both shares
+//      of peakSpeed): a conservative version of phase 2. Meanwhile they fade up from 0% over fadeIn, which
+//      is timed on its own and runs on into phase 2 (John, 2026-11-27: shorter phase 1, same fade-in).
+//   2. speed-up (driftEnd → accelEnd): exponential surge to peakSpeed
+//   3. settle (accelEnd → nameAt): eases down from peakSpeed to the name stars' speed as their fly-in starts
+//      (measured from the name: overview/prelude.ts nameFlySpeed), so the rush hands over to the forming
+//      name at the same pace; then holds that speed.
+//   From lastSpawn on, no new stars: each star that flies past the camera is gone for good, so the stream
+//   thins out until the last ones have exited (no fade-out; John, 2026-11-27).
+//   Throughout, stars endlessly fly past (each one that passes the camera is recycled far ahead, out of sight).
+// nameAt: seconds into the opening when the name's fly-in starts (a little before the rush ends, so there is
+// no empty moment). Everything of the name, its subtitle and the top bar runs from nameAt.
+// All times in seconds.
+export const INTRO_PRELUDE = {
+  driftEnd: 0.4, // end of the gentle phase 1 (was 1.4, the whole fade-in; John tried 0.7 and 0.2: 0.2 too abrupt)
+  accelEnd: 0.9, // peak speed reached here (speed-up takes 0.5 s), then it settles
+  lastSpawn: 1.4, // after this, stars that pass the camera are not recycled; the rest fly on until they exit
+  nameAt: 2.0, // also when the settle reaches the name stars' speed
+  peakSpeed: 220, // world units per second at the peak (the camera sits 26 in front of the name)
+  startSpeed: 0.01, // share of peakSpeed as the first stars appear
+  fadeEndSpeed: 0.08, // share of peakSpeed at the end of phase 1 (so speed grows ×8 over phase 1, ×12.5 over phase 2)
+  count: 6000, // stars (scaled by the device's point budget)
+  radius: [1, 26] as [number, number], // distance from the camera's axis (world units)
+  depth: [12, 110] as [number, number], // where stars start, ahead of the camera; also the loop's far end
+  behind: 30, // how far past the camera a star goes before it is recycled far ahead
+  horizon: 120, // stars further than this are faded (they fade in from the far distance)
+  fadeIn: 1.4, // fading up from 0% (independent of the phases)
+  size: 2.2,
+  minPx: 1.1, // smallest a star is drawn (CSS px), so distant ones still show as dots
+};
 
 // The intro name's gravity stars (overview/nameGravity.ts), ported from John's "Gravity Stars" guide
 // (2026-11-25). The cursor is a gravity source. Distances in the guide's px (scaled to our letter size by
@@ -142,3 +195,24 @@ export const TECH_FIELD = {
 };
 
 export const DRIFT = { education: 0.35, rest: 0.45, speed: 0.18 }; // slow sway on the calmer sections
+
+// 03 Journey: the spiral's stars flow upward along it, into the last milestone's ring and back out of
+// the first one's, like a wormhole joining the two ends. The rings turn in place; the centre line sways.
+export const JOURNEY_FLOW = {
+  loop: 70, // seconds for one star to travel the whole spiral
+  mouth: 0.035, // share of the path at each end over which stars fade into / out of the rings
+  ringSpin: 0.35, // rad/s, each milestone ring (standing across the spiral) turning in its own plane, like a wheel
+  axisSway: 0.07, // design units: how far each centre-line star sways left and right
+  axisSpeed: 0.7, // sway speed (each star runs at 0.6–1.4× this, with its own phase)
+};
+// 03 Journey look: the two end rings are the wormhole's gates
+export const JOURNEY_LOOK = {
+  gateRadius: 0.42, // end rings (middle rings are 0.32)
+  gateAspect: 3, // end rings show as an ellipse this many times longer than wide, across the path
+  halo: { size: 1.7, alpha: 0.14 }, // soft glow behind each ring
+  passGlow: { boost: 0.7, width: 0.006 }, // stars brighten by up to +boost within ±width of a ring along the path
+  leader: { alpha: 0.65, size: 1.5, perUnit: 42, jog: [-5.85, -5.0] as [number, number], end: -4.7, clear: 0.3 },
+};
+
+// 02 Creations: each card's frame of stars flows clockwise around the card, a closed loop
+export const CREATIONS_FLOW = { loop: 40 }; // seconds for one star to go once around its card

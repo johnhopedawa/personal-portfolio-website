@@ -12,6 +12,9 @@
 * { box-sizing: border-box; }
 /* the page really scrolls (a tall spacer, see scroll/OverviewScroll); everything visible is position: fixed */
 html, body { margin: 0; }
+/* no native scrollbar: the progress rail shows position; the page still scrolls (wheel, touch, keys) */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
 body { background: var(--bg); color: var(--dot); font-family: var(--body); overscroll-behavior: none; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }

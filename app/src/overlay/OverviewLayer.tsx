@@ -44,7 +44,11 @@ export function OverviewLayer({ actions }: { actions: Actions }) {
 
   useEffect(() => onFrame(() => {
     const a0 = frame.textAlpha[0];
-    if (intro.current) intro.current.style.opacity = String(a0 * frame.introLine);
+    if (intro.current) {
+      intro.current.style.opacity = String(a0 * frame.introLine);
+      // sits under the name's real bottom edge (OverviewDirector setSize); CSS top is the fallback
+      if (frame.introLineTop >= 0) intro.current.style.top = `${frame.introLineTop.toFixed(1)}px`;
+    }
     if (hint.current) hint.current.style.opacity = String(a0 * frame.introLine * 0.7 * (1 - ease(clamp(frame.introProg / 0.17))));
     if (a0 > 0.001) placeLine(letters.current, frame.introProg);
     blocks.current.forEach((el, j) => {

@@ -64,14 +64,13 @@ export function nameRing(n: number, radius: number, r: Rand) {
   return a;
 }
 
-/** Vertical spiral timeline (Journey sphere). */
-export function spiral(n: number, height: number, radius: number, turns: number, r: Rand) {
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    const t = r(), y = (t - 0.5) * height, ang = t * turns * TAU, rr = radius * (0.35 + 0.65 * Math.sin(Math.PI * t));
-    a.set([Math.cos(ang) * rr + gauss(r) * 0.08, y + gauss(r) * 0.05, Math.sin(ang) * rr + gauss(r) * 0.08], i * 3);
-  }
-  return a;
+/** Vertical spiral timeline (Journey sphere): the point at t ∈ [0, 1] from the bottom up. */
+export function spiralAt(t: number, height: number, radius: number, turns: number, out: number[] = [0, 0, 0]) {
+  const ang = t * turns * TAU, rr = radius * (0.35 + 0.65 * Math.sin(Math.PI * t));
+  out[0] = Math.cos(ang) * rr;
+  out[1] = (t - 0.5) * height;
+  out[2] = Math.sin(ang) * rr;
+  return out;
 }
 
 /**
@@ -139,21 +138,11 @@ export function tunnel(n: number, r: Rand) {
   return a;
 }
 
-function perimeter(t: number, w: number, h: number): [number, number] {
+export function perimeter(t: number, w: number, h: number): [number, number] {
   if (t < w) return [t - w / 2, h / 2];
   if (t < w + h) return [w / 2, h / 2 - (t - w)];
   if (t < 2 * w + h) return [w / 2 - (t - w - h), -h / 2];
   return [-w / 2, -h / 2 + (t - 2 * w - h)];
-}
-
-/** Rectangle outline (frame around a screenshot). */
-export function frame(n: number, w: number, h: number, r: Rand) {
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    const [x, y] = perimeter(r() * 2 * (w + h), w, h);
-    a.set([x + gauss(r) * 0.05, y + gauss(r) * 0.05, gauss(r) * 0.05], i * 3);
-  }
-  return a;
 }
 
 /** Simplified browser window: outline, address bar, text lines. */
