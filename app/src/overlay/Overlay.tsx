@@ -34,7 +34,7 @@ export function Overlay({ actions }: { actions: Actions }) {
     el.style.visibility = frame.introLine > 0.001 ? 'visible' : 'hidden';
   }), []);
   return (
-    <div ref={root} className={css.overlay}>
+    <div ref={root} className={css.overlay} data-layout={d.portrait ? 'stacked' : 'split'}>
       <OverviewLayer actions={actions} />
       <Ending goTo={actions.goTo} />
       <div ref={chrome} className={css.chrome}>

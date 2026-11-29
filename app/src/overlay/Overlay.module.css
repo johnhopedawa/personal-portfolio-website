@@ -120,23 +120,46 @@
   .menu button { text-align: left; color: var(--dot); }
   .bar .contactBtn { margin-left: 4px; }
   .rail { right: 6px; height: 30vh; }
-  .text { left: 20px; right: 28px; width: auto; top: 13vh; transform: none; }
-  .text h2 { font-size: clamp(24px, 7vw, 34px); }
-  .techList { display: none; }
-  .techMore p b { display: block; font-weight: 400; font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dot); margin-bottom: 1px; }
-  .techArea b { font-size: 8.5px; letter-spacing: .08em; }
+}
+[data-layout="stacked"] .text { left: 20px; right: 28px; width: auto; top: 13vh; transform: none; }
+[data-layout="stacked"] .text h2 { font-size: clamp(24px, 7vw, 34px); }
+[data-layout="stacked"] .techArea b { font-size: 8.5px; letter-spacing: .08em; }
+[data-layout="stacked"] .techArea b::before { display: none; }
+[data-layout="stacked"] .label b { font-size: 11.5px; }
+[data-layout="stacked"] .label small { font-size: 9px; }
+[data-layout="stacked"] .band { display: none; }
+[data-layout="stacked"] .year small { white-space: normal; max-width: 52vw; }
+[data-layout="stacked"] .edu { width: 42vw; padding-top: 6px; }
+[data-layout="stacked"] .edu b { font-size: 12.5px; }
+[data-layout="stacked"] .edu small { font-size: 11px; }
+[data-layout="stacked"] .card { right: 0; left: 0; bottom: 0; width: auto; padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
+[data-layout="stacked"] .intro { top: 60%; }
+
+.overlay .techMore { pointer-events: auto; margin-top: 8px; padding: 0 12px; min-height: 44px; color: var(--dot); border: 1px solid rgba(233,237,245,.25); background: var(--bg); font: 12px var(--mono); cursor: pointer; }
+[data-layout="stacked"] .text > .techList { display: none; }
+[data-layout="stacked"] .techMore { display: inline-block; }
+@media (max-height: 640px) {
+  .text > .techList, .band { display: none; }
+  .techMore { display: inline-block; }
+  [data-layout="stacked"] .text { top: max(52px, env(safe-area-inset-top)); }
+}
+.techSheet { pointer-events: auto; width: min(30rem, 100%); max-width: 100%; max-height: calc(100dvh - 16px); padding: 0; margin: auto auto 0; color: var(--dot); background: var(--bg); border: 1px solid rgba(233,237,245,.25); overflow: auto; overscroll-behavior: contain; }
+.techSheet::backdrop { background: rgba(5,6,10,.78); }
+.sheetBody { padding: 0 20px max(20px, env(safe-area-inset-bottom)); }
+.sheetBody header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding-block: 6px; background: var(--bg); }
+.sheetBody h2 { margin: 0; font: 300 24px var(--display); }
+.sheetBody button { min-height: 44px; padding-inline: 12px; background: transparent; color: var(--dot); border: 0; cursor: pointer; }
+.sheetBody .techList { margin-top: 8px; }
+
+@media (max-width: 480px), (max-height: 540px) {
+  .year .employer, .year i { display: none; }
+  .label.year b { font-size: 11.5px; line-height: 1.12; }
+  .label.year small { font-size: 10px; line-height: 1.12; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .year { display: flex; align-items: baseline; gap: 6px; }
+  .year small { order: -1; }
+  .techArea b { font-size: 10px; letter-spacing: .08em; }
   .techArea b::before { display: none; }
-  .techMore { display: block; margin-top: 10px; font-size: 12px; color: rgba(233, 237, 245, .8); pointer-events: auto; }
-  .techMore summary { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
-  .techMore p { font-size: 12px; margin-top: 6px; }
-  .label b { font-size: 11.5px; }
-  .label small { font-size: 9px; }
-  .band { display: none; }
-  .year small { white-space: normal; max-width: 52vw; }
-  .edu { width: 42vw; padding-top: 6px; }
-  .edu b { font-size: 12.5px; }
-  .edu small { font-size: 11px; }
-  .card { right: 0; left: 0; bottom: 0; width: auto; padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
-  .intro { top: 60%; }
 }
 .photo i { display: block; width: fit-content; margin: 5px auto 0; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { INTRO_ANIM } from '../config/overview';
-import { INTRO, SECTIONS, TECH, TECH_GROUPS, type TechGroup } from '../content/areas';
+import { INTRO, JOURNEY, SECTIONS, TECH, TECH_GROUPS, type TechGroup } from '../content/areas';
 import { LOGOS } from '../content/assets';
 import { frame, onFrame, type ScreenLabel } from '../state/frame';
 import type { Actions } from './Overlay';
@@ -10,6 +10,22 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 const name = (slug: string) => LOGOS[slug]?.title ?? slug;
 const groups = Object.keys(TECH_GROUPS) as TechGroup[];
+
+function TechList() {
+  return (
+    <dl className={css.techList}>
+      {groups.map((g) => {
+        const items = TECH.filter((t) => t.group === g);
+        return (
+          <div key={g}>
+            <dt>{TECH_GROUPS[g].title}<span>{pad(items.length)}</span></dt>
+            <dd>{items.map((t, i) => <span key={t.slug}>{i ? ' · ' : ''}{name(t.slug)}{t.tag && <small>{t.tag}</small>}</span>)}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const ease = (x: number) => x * x * (3 - 2 * x);
 
@@ -33,6 +49,7 @@ function placeLine(spans: (HTMLSpanElement | null)[], prog: number) {
 
 /** The intro line, the five section texts, and labels pinned to 3D objects. The ending is overlay/Ending.tsx. */
 export function OverviewLayer({ actions }: { actions: Actions }) {
+  const techSheet = useRef<HTMLDialogElement>(null);
   const intro = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLParagraphElement>(null);
   const letters = useRef<(HTMLSpanElement | null)[]>([]);
@@ -75,24 +92,21 @@ export function OverviewLayer({ actions }: { actions: Actions }) {
           <p>{s.line}{s.id === 'tech' && (touch ? ' Tap a logo for its name.' : ' Hover a logo for its name.')}</p>
           {s.id === 'tech' && (
             <>
-              <dl className={css.techList}>
-                {groups.map((g) => (
-                  <div key={g}>
-                    <dt>{TECH_GROUPS[g].title}<span>{pad(TECH.filter((t) => t.group === g).length)}</span></dt>
-                    <dd>{TECH.filter((t) => t.group === g).map((t, i) => <span key={t.slug}>{i ? ' · ' : ''}{name(t.slug)}{t.tag && <small>{t.tag}</small>}</span>)}</dd>
-                  </div>
-                ))}
-              </dl>
-              <details className={css.techMore}>
-                <summary>List all {TECH.length}</summary>
-                {groups.map((g) => (
-                  <p key={g}><b>{TECH_GROUPS[g].title}</b> {TECH.filter((t) => t.group === g).map((t) => name(t.slug) + (t.tag ? ` (${t.tag})` : '')).join(' · ')}</p>
-                ))}
-              </details>
+              <TechList />
+              <button type="button" className={css.techMore} aria-haspopup="dialog" onClick={() => techSheet.current?.showModal()}>
+                List all {TECH.length}
+              </button>
             </>
           )}
         </section>
       ))}
+      <dialog ref={techSheet} className={css.techSheet} role="dialog" aria-labelledby="tech-sheet-title"
+        onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+        <div className={css.sheetBody}>
+          <header><h2 id="tech-sheet-title">Tech stack</h2><button type="button" onClick={() => techSheet.current?.close()}>Close</button></header>
+          <TechList />
+        </div>
+      </dialog>
       <div ref={pins} className={css.labels} />
     </>
   );
@@ -110,7 +124,13 @@ function place(root: HTMLDivElement, pool: Map<string, HTMLButtonElement>, label
       el.innerHTML = `<b></b>${l.sub ? '<small></small>' : ''}`;
       el.querySelector('b')!.textContent = l.text;
       if (l.tag) el.querySelector('b')!.insertAdjacentHTML('beforeend', `<i>${l.tag}</i>`);
-      if (l.sub) el.querySelector('small')!.textContent = l.sub;
+      if (l.kind === 'year' && l.target) {
+        const milestone = JOURNEY[l.target.index];
+        const employer = document.createElement('span');
+        employer.className = css.employer;
+        employer.textContent = ' · ' + milestone.org;
+        el.querySelector('small')!.append(milestone.when, employer);
+      } else if (l.sub) el.querySelector('small')!.textContent = l.sub;
       if (l.kind === 'edu' && l.tag) { const i = el.querySelector('i')!; el.prepend(i); }
       const t = l.target;
       if (t) {

@@ -47,7 +47,7 @@ export class OverviewDirector {
     this.height = height;
     const a = width / height;
     this.aspect = a;
-    this.portrait = a < REGION.portraitBelow;
+    this.portrait = a <= REGION.portraitBelow || (width <= 700 && height >= width);
     const cam = this.o.camera;
     cam.aspect = a;
     cam.updateProjectionMatrix();

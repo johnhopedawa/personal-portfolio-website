@@ -37,7 +37,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const d = getDiscrete();
       if (e.key === 'Escape') { if (d.contactOpen) actions.closeContact(); else if (d.detail) actions.closeDetail(); return; }
-      if (d.contactOpen || (e.target as HTMLElement).closest?.('input, textarea')) return;
+      if (d.contactOpen || (e.target as HTMLElement).closest?.('dialog, input, textarea')) return;
       if (/^[1-5]$/.test(e.key)) actions.goTo(Number(e.key));
     };
     const setPointer = (e: PointerEvent) => (pointer.current = { x: (e.clientX / innerWidth) * 2 - 1, y: -((e.clientY / innerHeight) * 2 - 1), on: true });
