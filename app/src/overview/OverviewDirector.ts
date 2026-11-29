@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WARP } from '../config/motion';
-import { DRIFT, FADE, INTRO_ANIM, INTRO_LAYOUT, INTRO_PRELUDE, NAME_GRAVITY, LAST_STOP, PATH, REGION, TECH_FIELD } from '../config/overview';
+import { DRIFT, FADE, INTRO_ANIM, INTRO_LAYOUT, NAME_GRAVITY, LAST_STOP, PATH, REGION, TECH_FIELD } from '../config/overview';
 import { TECH_GROUPS } from '../content/areas';
 import { LOGOS } from '../content/assets';
 import { setOpacity, type DotMaterial, type WarpMaterial } from '../particles/dotMaterial';
@@ -8,7 +8,6 @@ import { camE, progressOf } from '../scroll/stageCurve';
 import { frame, type ScreenLabel, type Target } from '../state/frame';
 import type { Overview } from './buildOverview';
 import { ENDING_FRAME } from './ending';
-import { PRELUDE_LOOP, preludeDistance, type PreludeMaterial } from './prelude';
 import { CARD } from './sections';
 import { applyTechDim } from './techField';
 
@@ -150,49 +149,32 @@ export class OverviewDirector {
     const labels: ScreenLabel[] = [];
     let hover: Target | null = null;
 
-    // the load's opening (overview/prelude.ts): stars rush past the camera, then the name forms from
-    // INTRO_PRELUDE.nameAt on. elapsed < 0: the load clock hasn't started yet (scene/Stage.tsx).
-    // peaks at INTRO_PRELUDE.peakSpeed, then settles to the name stars' speed as they start forming;
-    // both follow the name's current size (phones shrink it). From lastSpawn on, no star is recycled, so
-    // the layer is done once even the slowest star (speed factor 0.75) has run a whole loop since then.
-    const sc = o.stops[0].content.scale.x;
-    const dist = (s: number) => preludeDistance(s, INTRO_PRELUDE.peakSpeed * sc, o.preludeSpeed * sc);
-    const pDist = dist(elapsed), stopDist = dist(Math.min(elapsed, INTRO_PRELUDE.lastSpawn));
-    o.prelude.visible = !this.reducedMotion && elapsed >= 0 && (pDist - stopDist) * 0.75 < PRELUDE_LOOP;
-    if (o.prelude.visible) {
-      const pm = o.prelude.material as PreludeMaterial;
-      pm.uniforms.uDist.value = pDist;
-      pm.uniforms.uStopDist.value = stopDist;
-      pm.uniforms.uAlpha.value = sstep([0, INTRO_PRELUDE.fadeIn], elapsed) * frame.sectionAlpha[0];
-    }
-    const nameT = elapsed < 0 ? -1 : elapsed - (this.reducedMotion ? 0 : INTRO_PRELUDE.nameAt);
-
     // intro: dots gather into the name, then burst outward as the camera flies through it
-    const assemble = this.reducedMotion ? 1 : clamp(nameT / INTRO_ANIM.assemble);
-    const gather = 1 - (1 - assemble) * (1 - assemble) * (1 - assemble);
+    const assemble = this.reducedMotion ? 1 : clamp(elapsed / INTRO_ANIM.assemble);
     // ease-in, so the first wheel tick visibly loosens the name rather than throwing it fully apart
     // driven by scroll progress (not the eased camera), so the first tick already shows the name loosening
     const prog0 = P >= 1 ? 1 : progressOf(P, this.reducedMotion);
     const burst = this.reducedMotion ? 0 : Math.pow(clamp(prog0 / INTRO_ANIM.burstSpan), INTRO_ANIM.burstCurve) * INTRO_ANIM.burst;
-    // nameT < 0: the name's fly-in hasn't started, so it stays hidden. Once it starts, the name's stars fade
+    // elapsed < 0: the name's fly-in hasn't started, so it stays hidden. Once it starts, the name's stars fade
     // up from 0%; the background stars fade up from the start of the load, rather than popping in.
-    const nameFade = nameT < 0 ? 0 : sstep([0, INTRO_ANIM.nameFade], nameT);
+    // Moving stars already fade individually. Only the reduced-motion title needs a group fade.
+    const nameFade = this.reducedMotion ? sstep([0, INTRO_ANIM.nameFade], elapsed) : 1;
     const starMat = o.starfield.material as DotMaterial;
     starMat.uniforms.uAlpha.value = starMat.userData.baseAlpha * (elapsed < 0 ? 0 : sstep([0, INTRO_ANIM.starfieldFade], elapsed));
     o.name.forEach((p) => {
-      p.visible = nameT >= 0;
+      p.visible = elapsed >= 0;
       const m = p.material as DotMaterial;
       m.uniforms.uAlpha.value = m.userData.baseAlpha * frame.sectionAlpha[0] * nameFade;
-      (p.material as DotMaterial).uniforms.uExpand.value = (1 - gather) * INTRO_ANIM.scatter * 3 + burst;
+      m.uniforms.uExpand.value = burst;
       (p.material as DotMaterial).uniforms.uTwinkle.value = this.reducedMotion ? 0 : NAME_GRAVITY.twinkle;
     });
     // eased (smoothstep) so the subtitle, hint, top bar and rail arrive softly, like everything else
-    frame.introLine = this.reducedMotion ? 1 : sstep([INTRO_ANIM.lineDelay, INTRO_ANIM.lineDelay + 0.8], nameT);
+    frame.introLine = this.reducedMotion ? 1 : sstep([INTRO_ANIM.lineDelay, INTRO_ANIM.lineDelay + 0.8], elapsed);
     frame.introProg = prog0;
     // the cursor's gravity on the name (overview/nameGravity.ts): live once the name has assembled,
     // and let go as soon as the scroll starts taking the name apart. Paused while the intro is out of view.
     if (frame.sectionAlpha[0] > 0.002) {
-      const settled = gather > 0.999;
+      const settled = assemble >= 1;
       o.gravity.update(cam, o.stops[0].content, this.width, this.height, time, settled && prog0 < 0.02, settled, this.reducedMotion, assemble, burst, this.reducedMotion ? 0 : NAME_GRAVITY.twinkle);
     }
 

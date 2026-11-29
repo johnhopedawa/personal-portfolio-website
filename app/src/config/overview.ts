@@ -54,7 +54,8 @@ export const SCROLL = {
   fastPx: 300,
   fastWindowMs: 250,
   fastPerStop: 0.55, // seconds per page of camera travel for that quick move
-  stepDuration: 0.9, // seconds for one whole stop (keys, swipes, settling)
+  stepDuration: 0.9, // seconds for one whole stop (keys, settling)
+  swipeDuration: 0.55, // seconds from crossing the swipe threshold to landing
   navDuration: 1.0, // seconds for a top-bar / rail / galaxy jump, however far
   cooldownMs: 80, // input stays locked this long after a move ends (short: the spent-gesture rule below is what stops skipping)
   wheelThreshold: 4, // px: smaller wheel deltas are noise
@@ -78,10 +79,10 @@ export const REGION = {
 // lineSpan: the subtitle under the name breaks up over this share of the same progress, letter by letter,
 // so it leaves in steps with the notches (each letter has its own moment in the span; lineSoft is how long one takes)
 // lineDelay: seconds after load before the subtitle, scroll hint, top bar and rail fade in (over 0.8 s);
-// 2.6 holds them back until the name has fully formed, for effect (John, 2026-11-27)
+// The subtitle starts just after the stars settle.
 // nameFade / starfieldFade: seconds for the name's stars and the background stars to fade up from 0% once the
 // fly-in clock starts, so nothing pops into view (John, 2026-11-27). Eased, so the first moments are very faint.
-export const INTRO_ANIM = { nameFade: 1.4, starfieldFade: 4, assemble: 2.4, lineDelay: 2.6, scatter: 0.7, burst: 1.6, burstSpan: 0.5, burstCurve: 2.5, lineSpan: 0.4, lineSoft: 0.1 };
+export const INTRO_ANIM = { nameFade: 1.4, starfieldFade: 4, assemble: 3.2, lineDelay: 3.35, burst: 1.6, burstSpan: 0.5, burstCurve: 2.5, lineSpan: 0.4, lineSoft: 0.1 };
 
 // Vertical spacing of the intro: the two name lines, the subtitle under them, and the block as a whole
 // (2026-11-27). Gaps are in the name's cap heights (measured from its stars), so they scale with the name on
@@ -99,39 +100,6 @@ export const INTRO_LAYOUT = {
 // frames in a row each take under `smoothDt` seconds (or `timeout` seconds pass), then the clock advances by
 // at most `maxStep` seconds per frame, so a later hitch slows the fly-in instead of skipping it.
 export const INTRO_START = { smoothFrames: 3, smoothDt: 0.05, timeout: 2, maxStep: 1 / 30 };
-
-// The load's opening (overview/prelude.ts), before the name forms, like a loading screen: a jump to hyperspace
-// (John, 2026-11-27), in three phases:
-//   1. gentle (0 → driftEnd): stars speed up gently, exponentially (startSpeed → fadeEndSpeed, both shares
-//      of peakSpeed): a conservative version of phase 2. Meanwhile they fade up from 0% over fadeIn, which
-//      is timed on its own and runs on into phase 2 (John, 2026-11-27: shorter phase 1, same fade-in).
-//   2. speed-up (driftEnd → accelEnd): exponential surge to peakSpeed
-//   3. settle (accelEnd → nameAt): eases down from peakSpeed to the name stars' speed as their fly-in starts
-//      (measured from the name: overview/prelude.ts nameFlySpeed), so the rush hands over to the forming
-//      name at the same pace; then holds that speed.
-//   From lastSpawn on, no new stars: each star that flies past the camera is gone for good, so the stream
-//   thins out until the last ones have exited (no fade-out; John, 2026-11-27).
-//   Throughout, stars endlessly fly past (each one that passes the camera is recycled far ahead, out of sight).
-// nameAt: seconds into the opening when the name's fly-in starts (a little before the rush ends, so there is
-// no empty moment). Everything of the name, its subtitle and the top bar runs from nameAt.
-// All times in seconds.
-export const INTRO_PRELUDE = {
-  driftEnd: 0.4, // end of the gentle phase 1 (was 1.4, the whole fade-in; John tried 0.7 and 0.2: 0.2 too abrupt)
-  accelEnd: 0.9, // peak speed reached here (speed-up takes 0.5 s), then it settles
-  lastSpawn: 1.4, // after this, stars that pass the camera are not recycled; the rest fly on until they exit
-  nameAt: 2.0, // also when the settle reaches the name stars' speed
-  peakSpeed: 220, // world units per second at the peak (the camera sits 26 in front of the name)
-  startSpeed: 0.01, // share of peakSpeed as the first stars appear
-  fadeEndSpeed: 0.08, // share of peakSpeed at the end of phase 1 (so speed grows ×8 over phase 1, ×12.5 over phase 2)
-  count: 6000, // stars (scaled by the device's point budget)
-  radius: [1, 26] as [number, number], // distance from the camera's axis (world units)
-  depth: [12, 110] as [number, number], // where stars start, ahead of the camera; also the loop's far end
-  behind: 30, // how far past the camera a star goes before it is recycled far ahead
-  horizon: 120, // stars further than this are faded (they fade in from the far distance)
-  fadeIn: 1.4, // fading up from 0% (independent of the phases)
-  size: 2.2,
-  minPx: 1.1, // smallest a star is drawn (CSS px), so distant ones still show as dots
-};
 
 // The intro name's gravity stars (overview/nameGravity.ts), ported from John's "Gravity Stars" guide
 // (2026-11-25). The cursor is a gravity source. Distances in the guide's px (scaled to our letter size by

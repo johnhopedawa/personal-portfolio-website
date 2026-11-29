@@ -10,11 +10,33 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#05060a" />
+    <style>
+      html { background: #05060a; }
+      #opening-sky {
+        position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+        pointer-events: none; fill: #a9b4c6; opacity: .75;
+        transition: opacity .6s ease-out;
+      }
+      html[data-intro-visible] #opening-sky { opacity: 0; }
+      #root:has(> main) + #opening-sky { display: none; }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400&family=Geist:wght@300;400&family=Geist+Mono:wght@400&display=swap" />
+    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400&family=Geist:wght@300;400&family=Geist+Mono:wght@400&display=swap" />
   </head>
   <body>
     <div id="root"></div>
+    <svg id="opening-sky" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="9%" cy="63%" r="1" />
+      <circle cx="17%" cy="26%" r="1.25" />
+      <circle cx="29%" cy="78%" r=".8" />
+      <circle cx="35%" cy="43%" r="1.1" />
+      <circle cx="47%" cy="18%" r=".8" />
+      <circle cx="54%" cy="68%" r="1.3" />
+      <circle cx="65%" cy="36%" r=".9" />
+      <circle cx="73%" cy="83%" r="1" />
+      <circle cx="82%" cy="22%" r="1.15" />
+      <circle cx="92%" cy="54%" r=".85" />
+    </svg>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

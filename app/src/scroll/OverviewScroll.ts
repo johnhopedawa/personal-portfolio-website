@@ -40,7 +40,7 @@ export class OverviewScroll {
   private burst: { t: number; d: number }[] = []; // recent wheel deltas, to spot a fast scroll
   private lastTickAt = 0;
   private nativeDirty = false; // the scrollbar moved the page and it hasn't settled yet
-  private touchY: number | null = null;
+  private swipe: { startY: number; used: boolean } | null = null;
   private held = false; // pointer down (scrollbar drag): never snap under it
   constructor(private opts: { reducedMotion: boolean }) {}
 
@@ -66,8 +66,10 @@ export class OverviewScroll {
     addEventListener('touchstart', this.onTouchStart, { passive: true });
     addEventListener('touchmove', this.onTouchMove, { passive: false });
     addEventListener('touchend', this.onTouchEnd, { passive: true });
+    addEventListener('touchcancel', this.onTouchEnd, { passive: true });
     addEventListener('pointerdown', this.hold);
     addEventListener('pointerup', this.release);
+    addEventListener('pointercancel', this.release);
     // A shared link (#creations) opens on that section. A refresh always starts from the beginning:
     // the address bar follows the section while scrolling, so without this a refresh would reopen
     // wherever the visitor last was.
@@ -87,8 +89,10 @@ export class OverviewScroll {
     removeEventListener('touchstart', this.onTouchStart);
     removeEventListener('touchmove', this.onTouchMove);
     removeEventListener('touchend', this.onTouchEnd);
+    removeEventListener('touchcancel', this.onTouchEnd);
     removeEventListener('pointerdown', this.hold);
     removeEventListener('pointerup', this.release);
+    removeEventListener('pointercancel', this.release);
     this.spacer?.remove();
   }
 
@@ -207,26 +211,30 @@ export class OverviewScroll {
   };
 
   private onTouchStart = (e: TouchEvent) => {
-    this.touchY = e.touches.length === 1 && !this.inDialog(e.target) ? e.touches[0].clientY : null;
+    this.swipe = e.touches.length === 1 && !this.inDialog(e.target)
+      ? { startY: e.touches[0].clientY, used: performance.now() < this.lockedUntil }
+      : null;
   };
   private onTouchMove = (e: TouchEvent) => {
-    if (this.touchY === null) return;
-    e.preventDefault(); // the swipe drives the camera, not the page
-    const dy = this.touchY - e.touches[0].clientY;
+    if (!this.swipe || !e.cancelable) return;
+    // Keep suppressing native panning until lift, including moves after the section has landed.
+    e.preventDefault();
+    if (this.swipe.used) return;
+    const dy = this.swipe.startY - e.touches[0].clientY;
     if (Math.abs(dy) < SCROLL.swipePx) return;
-    this.touchY = null; // one swipe, one move
-    this.step(Math.sign(dy));
+    this.swipe.used = true;
+    this.step(Math.sign(dy), SCROLL.swipeDuration);
   };
-  private onTouchEnd = () => (this.touchY = null);
+  private onTouchEnd = () => (this.swipe = null);
 
   /** Move one stop forward (+1) or back (−1). Returns false when locked or already at an end. */
-  step(dir: number) {
+  step(dir: number, duration = SCROLL.stepDuration) {
     if (!dir || performance.now() < this.lockedUntil) return false;
     const U = this.uOf(this.P); // from part way through a scrub, go on to the page ahead (or back)
     const from = this.move ? this.move.to : U;
     const to = clamp(dir > 0 ? Math.floor(from + 1e-6) + 1 : Math.ceil(from - 1e-6) - 1, 0, LAST_STOP);
     if (to === from) return false;
-    this.start(to, SCROLL.stepDuration);
+    this.start(to, duration);
     return true;
   }
 
@@ -326,8 +334,15 @@ export class OverviewScroll {
         this.P = clamp(y / this.stopPx, 0, LAST_STOP);
         this.lastNativeAt = now;
         this.nativeDirty = true;
-      } else if (this.nativeDirty && !this.held && Math.abs(this.P - Math.round(this.P)) > 1e-3 && now - this.lastNativeAt > SCROLL.snapIdleMs) {
-        this.start(Math.round(this.P), SCROLL.stepDuration);
+      } else if (this.nativeDirty && !this.held && now - this.lastNativeAt > SCROLL.snapIdleMs) {
+        const stop = Math.round(this.P);
+        if (Math.abs(this.P - stop) <= 1e-3) {
+          this.nativeDirty = false;
+          this.P = stop;
+          this.writeY();
+        } else {
+          this.start(stop, SCROLL.stepDuration);
+        }
       }
     }
     // the page the visitor is on (or last landed on), which a part-way transition holds near

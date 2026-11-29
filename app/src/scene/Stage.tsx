@@ -29,7 +29,7 @@ function World(props: Omit<Props, 'dprCap'>) {
   }, [props.images, props.pointScale, props.reducedMotion]);
   const time = useRef(0);
   // the fly-in clock (config INTRO_START): −1 until frames run smoothly, then capped steps
-  const intro = useRef({ t: -1, smooth: 0, since: -1 });
+  const intro = useRef({ t: -1, smooth: 0, since: -1, visible: false });
 
   useEffect(() => {
     const scene = built.overview.scene;
@@ -103,6 +103,10 @@ function World(props: Omit<Props, 'dprCap'>) {
     built.director.update(P, time.current, props.reducedMotion ? 0 : step, it.t, props.pointer.current, !props.reducedMotion);
     gl.setClearColor(PALETTE.bg, 1);
     gl.render(built.overview.scene, built.overview.camera);
+    if (!it.visible && it.t >= 0.3) {
+      document.documentElement.dataset.introVisible = '';
+      it.visible = true;
+    }
     setDiscrete({ stop: Math.round(frame.e), portrait: frame.portrait });
     emitFrame();
   }, 1);
@@ -116,7 +120,7 @@ export function Stage({ dprCap, ...rest }: Props) {
       dpr={[1, dprCap]}
       gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
       flat
-      style={{ position: 'fixed', inset: 0 }}
+      style={{ position: 'fixed', inset: 0, touchAction: 'pinch-zoom' }}
       aria-hidden="true"
     >
       <World {...rest} />

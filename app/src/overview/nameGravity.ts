@@ -44,6 +44,8 @@ export class NameGravity {
   private hx: Float32Array; private hy: Float32Array; private hz: Float32Array;
   private lineOf: Uint8Array; private idxOf: Int32Array;
   private phase: Float32Array; private friction: Float32Array; private fade: Float32Array;
+  // Opening offsets relative to each star's letter, in viewport widths and heights.
+  private startX: Float32Array; private startY: Float32Array;
   private breakAt: Float32Array; // fly-in progress at which this star breaks away (−1: it settles)
   // loose stars (screen px, y up, relative to the name's origin)
   private fx: Float32Array; private fy: Float32Array; private fz: Float32Array;
@@ -67,6 +69,7 @@ export class NameGravity {
     this.hx = new Float32Array(total); this.hy = new Float32Array(total); this.hz = new Float32Array(total);
     this.lineOf = new Uint8Array(total); this.idxOf = new Int32Array(total);
     this.phase = new Float32Array(total); this.friction = new Float32Array(total); this.fade = new Float32Array(total).fill(1);
+    this.startX = new Float32Array(total); this.startY = new Float32Array(total);
     this.breakAt = new Float32Array(total).fill(-1);
     let start = 0;
     names.forEach((p, li) => {
@@ -85,6 +88,9 @@ export class NameGravity {
         this.hz[i] = pos[j * 3 + 2] + p.position.z;
         this.lineOf[i] = li; this.idxOf[i] = j;
         this.phase[i] = Math.random() * Math.PI * 2;
+        const radius = Math.sqrt(Math.random());
+        this.startX[i] = 0.4 * Math.tanh(this.hx[i] / 4) + 0.48 * radius * Math.cos(this.phase[i]);
+        this.startY[i] = 0.8 * radius * Math.sin(this.phase[i]);
         this.friction[i] = rand(C.orbitFriction[0], C.orbitFriction[1]);
         if (Math.random() < C.introBreakaway) this.breakAt[i] = rand(C.introBreakAt[0], C.introBreakAt[1]);
       }
@@ -256,26 +262,10 @@ export class NameGravity {
     const rawPull = (d2: number, d: number) => Math.min(C.maxPull, C.G / (d2 + soft2) + C.outerPull * (1 - d / R)) * Math.min(1, (1 - d / R) * 3);
     const pull = (d2: number, d: number) => rawPull(d2, d) * pullScale;
 
-    // ---- the fly-in: a few stars never settle. Each breaks away at its moment, keeping the velocity it
-    // had while flying in (the shader's gather: expand E = (1 − g)·scatter·3, g = 1 − (1 − a)³), so the
-    // screen has a little movement before anyone touches it.
-    const E = (1 - (1 - (1 - assemble) ** 3)) * INTRO_ANIM.scatter * 3;
-    const dE = (-INTRO_ANIM.scatter * 3 * 3 * (1 - assemble) ** 2) / INTRO_ANIM.assemble / 60; // per 60fps frame
-    if (!reduced && assemble < 1 + 1e-6) {
-      for (const L of this.lines) {
-        const lp = L.points.position, pos = L.points.geometry.getAttribute('position').array as Float32Array;
-        for (let j = 0; j < L.n; j++) {
-          const i = L.start + j, at = this.breakAt[i];
-          if (at < 0 || assemble < at) continue;
-          this.breakAt[i] = -1;
-          const s = 1.5 + L.rand[j] * 7, lx = pos[j * 3], ly = pos[j * 3 + 1];
-          // the fly-in heads straight for the line's centre; a sideways share (either way) makes it curve past
-          const vr = s * dE * k, veer = rand(C.introBreakVeer[0], C.introBreakVeer[1]) * (Math.random() < 0.5 ? -1 : 1);
-          this.breakFree(i, (lp.x + lx * (1 + E * s)) * k, (lp.y + ly * (1 + E * s)) * k, (lx - ly * veer) * vr, (ly + lx * veer) * vr);
-          this.fz[(this.freeHead - 1 + C.freeMax) % C.freeMax] = this.hz[i] + E * (L.rand[j] - 0.5) * 60; // same depth it had in flight
-        }
-      }
-    }
+    // Smoothstep accelerates the scattered stars, then brings each to rest on its letter.
+    const remaining = 1 - assemble * assemble * (3 - 2 * assemble);
+    const rate = -6 * assemble * (1 - assemble) / (INTRO_ANIM.assemble * 60);
+    const viewW = W / kScreen, viewH = H / kScreen;
 
     // ---- letter stars: pinned to their spot until disturbed, then on their own for good
     for (const L of this.lines) {
@@ -288,6 +278,21 @@ export class NameGravity {
         const wx = Math.sin(time * 0.9 + this.phase[i]) * wob, wy = Math.cos(time * 0.7 + this.phase[i] * 1.3) * wob;
         offA[j * 3] = wx / k;
         offA[j * 3 + 1] = wy / k;
+        if (!settled) {
+          const dx = this.startX[i] * viewW, dy = this.startY[i] * viewH;
+          offA[j * 3] += dx * remaining;
+          offA[j * 3 + 1] += dy * remaining;
+          // The brightest stars lead. The rest fade up along their own paths.
+          const reveal = Math.min(1, Math.max(0, (assemble - (1 - L.rand[j]) * 0.55) / 0.1));
+          fadeA[j] *= reveal * reveal * (3 - 2 * reveal);
+          if (this.breakAt[i] >= 0 && assemble >= this.breakAt[i]) {
+            this.breakAt[i] = -1;
+            const veer = rand(C.introBreakVeer[0], C.introBreakVeer[1]) * (Math.random() < 0.5 ? -1 : 1);
+            this.breakFree(i, (this.hx[i] + offA[j * 3]) * k, (this.hy[i] + offA[j * 3 + 1]) * k,
+              (dx - dy * veer) * rate * k, (dy + dx * veer) * rate * k);
+            fadeA[j] = 0;
+          }
+        }
         if (fd < 1 || !settled) continue; // still arriving, or fading in: can't be torn off yet
         const sx = this.hx[i] * k + wx, sy = this.hy[i] * k + wy;
         flick(sx, sy);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { INTRO_LAYOUT, INTRO_PRELUDE, PATH } from '../config/overview';
+import { INTRO_LAYOUT, PATH } from '../config/overview';
 import { POINTS } from '../config/perf';
 import { TECH } from '../content/areas';
 import type { Images } from '../content/assets';
@@ -9,7 +9,6 @@ import { box, rng } from '../particles/shapes';
 import { PALETTE, STARFIELD, STARS } from '../styles/palette';
 import { buildEnding, type Ending } from './ending';
 import { NameGravity } from './nameGravity';
-import { buildPrelude, nameFlySpeed } from './prelude';
 import { buildCreations, buildEducation, buildJourney, buildRest, type CreationsSection, type Section } from './sections';
 import { buildTechField, type TechField } from './techField';
 
@@ -20,8 +19,6 @@ export type Overview = {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   starfield: THREE.Points; // background stars along the whole path (fade in on load: OverviewDirector)
-  prelude: THREE.Points; // the load's opening, before the name forms (overview/prelude.ts)
-  preludeSpeed: number; // its top speed: the name stars' speed as they start forming, at name scale 1
   stops: Stop[];
   name: THREE.Points[]; // intro: "JOHN" and "HOPE DAWA" in dots
   nameBox: { top: number; bottom: number; cap: number }; // the name's letter tops / bottoms and cap height (content units)
@@ -91,9 +88,5 @@ export function buildOverview(images: Images, pointScale: number): Overview {
 
   const gravity = new NameGravity(name, stops[0].content, 1.5, 1);
 
-  // the load's opening: stars rushing past the camera before the name forms
-  const prelude = buildPrelude(n(INTRO_PRELUDE.count), PATH.z[0] + PATH.view[0], r);
-  scene.add(prelude);
-
-  return { scene, camera, starfield, prelude, preludeSpeed: nameFlySpeed(name), stops, name, nameBox, gravity, tech, creations, sections, ending, warp: streaks };
+  return { scene, camera, starfield, stops, name, nameBox, gravity, tech, creations, sections, ending, warp: streaks };
 }
