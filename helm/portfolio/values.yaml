@@ -10,7 +10,7 @@
 image:
   repository: johnhopedawa/personal-portfolio-website
   # CI writes the new tag here after every build (main-<commit sha>).
-  tag: main-5174286
+  tag: main-7f32287
   pullPolicy: IfNotPresent
 replicas: 1
 resources:
